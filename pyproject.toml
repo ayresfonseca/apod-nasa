@@ -14,16 +14,16 @@ dependencies = [
     "Flask (>=2.2.2)",
     "requests (>=2.33.0)",
     "uwsgi (>=2.0.20)",
-    "werkzeug (>=3.0.6)"
+    "werkzeug (>=3.1.9)"
 ]
 
 [tool.poetry]
 package-mode = false
 
 [tool.poetry.group.dev.dependencies]
-black = "^26.3.1"
+black = "^26.10.1"
 flake8 = "^7.2.0"
-pylint = "^3.3.7"
+pylint = "^4.0.9"
 yamllint = "^1.28.0"
 
 [build-system]
