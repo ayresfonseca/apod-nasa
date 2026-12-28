@@ -1,6 +1,6 @@
 # apod-nasa
 
-Minimal application Astronomy Picture of the Day based on the [NASA APOD API](https://api.nasa.gov/).
+Minimal application Astronomy Picture of the Day based on the [NASA APOD Basic API](https://science.nasa.gov/wp-json/wp/v2/apod-basic).
 
 ## Features
 
@@ -27,7 +27,6 @@ poetry install
 ### Local
 
 ```bash
-export API_KEY=your_nasa_api_key  # Optional, defaults to DEMO_KEY
 poetry run python apod.py
 ```
 
@@ -37,12 +36,11 @@ The app will be available at [http://localhost:8000](http://localhost:8000).
 
 ```bash
 docker build -t apod-nasa .
-docker run -e API_KEY=<your_nasa_api_key> -p 8000:8000 apod-nasa
+docker run -p 8000:8000 apod-nasa
 ```
 
 ## Configuration
 
-- `API_KEY`: NASA API key (default: `DEMO_KEY`)
 - `PORT`: Port to run the app (default: `8000`)
 - `DEBUG`: Set to `True` for debug mode (default: `False`)
 
