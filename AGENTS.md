@@ -1,6 +1,6 @@
 # apod-nasa — Agent Instructions
 
-Minimal Flask web app that fetches and displays the [NASA APOD API](https://api.nasa.gov/). Deployed to Kubernetes via Kustomize with an nginx sidecar.
+Minimal Flask web app that fetches and displays the [NASA APOD Basic API](https://science.nasa.gov/wp-json/wp/v2/apod-basic) (no API key needed). Deployed to Kubernetes via Kustomize with an nginx sidecar.
 
 ## Key Facts
 
@@ -14,7 +14,6 @@ Minimal Flask web app that fetches and displays the [NASA APOD API](https://api.
 ```sh
 poetry install                              # install all dependencies
 
-export API_KEY=your_nasa_api_key            # optional, defaults to DEMO_KEY
 poetry run python apod.py                   # run dev server on :8000
 
 # Linting / formatting (CI mirrors these)
@@ -24,7 +23,7 @@ pylint --disable=C0301 $(git ls-files '*.py')
 
 # Docker
 docker build -t apod-nasa .
-docker run -e API_KEY=<key> -p 8000:8000 apod-nasa
+docker run -p 8000:8000 apod-nasa
 ```
 
 ## Configuration
@@ -33,7 +32,6 @@ All settings are environment variables:
 
 | Variable  | Default      | Description                       |
 |-----------|--------------|-----------------------------------|
-| `API_KEY` | `DEMO_KEY`   | NASA API key                      |
 | `PORT`    | `8000`       | Flask/uWSGI listen port           |
 | `DEBUG`   | `False`      | Flask debug mode                  |
 | `WORKERS` | `2`          | uWSGI worker count (Docker only)  |

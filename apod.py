@@ -4,14 +4,15 @@ Based on Nasa APOD API
 """
 
 import os
+import re
 import logging
 from datetime import datetime
+from html.parser import HTMLParser
 import requests
 from flask import Flask, render_template
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-URL_ENDPOINT = "https://api.nasa.gov/planetary/apod"
-API_KEY = os.environ.get("API_KEY", "DEMO_KEY")
+URL_ENDPOINT = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
 
 logging.basicConfig(level=logging.INFO)
 
@@ -20,32 +21,68 @@ app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 
+class _TextExtractor(HTMLParser):
+    """
+    Collects the text content of an HTML fragment, dropping all tags
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+
+def html_to_text(fragment):
+    """
+    Converts an HTML fragment to plain text with collapsed whitespace
+    """
+    parser = _TextExtractor()
+    parser.feed(fragment or "")
+    parser.close()
+    return " ".join("".join(parser.parts).split())
+
+
+def clean_explanation(fragment):
+    """
+    Keeps only the explanation itself: the API appends footer links after the first
+    line break and repeats the "Explanation:" label (sometimes twice) already shown
+    by the template
+    """
+    body = re.split(r"<br\b", fragment or "", maxsplit=1)[0]
+    return re.sub(r"^(?:Explanation\s*:\s*)+", "", html_to_text(body))
+
+
 @app.route("/")
 def index():
     """
     Main route: fetches the Astronomy Picture of the Day from NASA API and renders the template
     """
-    params = {"api_key": API_KEY}
     try:
-        result = requests.get(URL_ENDPOINT, params=params, timeout=10)
+        # The list is sorted newest first, so one item is today's picture
+        result = requests.get(URL_ENDPOINT, params={"per_page": 1}, timeout=10)
         result.raise_for_status()
-        content = result.json()
-        date = datetime.strptime(content.get("date"), "%Y-%m-%d")
-        logging.info(
-            "X-Ratelimit-Limit: %s, X-Ratelimit-Remaining: %s",
-            result.headers.get("X-Ratelimit-Limit"),
-            result.headers.get("X-Ratelimit-Remaining"),
-        )
+        content = result.json()[0]
+        date = datetime.strptime(content["date"], "%Y-%m-%d")
+        credit = content.get("copyright") or content.get("credit")
         return render_template(
             "index.html",
             date=date.strftime("%Y %B %d"),
-            image_url=content.get("url"),
-            image_title=content.get("title"),
-            image_copyright=content.get("copyright", "Public domain"),
-            explanation=content.get("explanation"),
+            # "url" is the web page of the post; "hdurl" is the image itself
+            image_url=content.get("hdurl"),
+            image_title=html_to_text(content.get("title")),
+            image_copyright=html_to_text(credit) or "Public domain",
+            explanation=clean_explanation(content.get("explanation")),
+            # For videos "hdurl" is only a still frame, so link to the post
+            video_url=(
+                content.get("permalink")
+                if content.get("media_type") != "image"
+                else None
+            ),
         )
-    except requests.RequestException as e:
-        logging.error("Error while calling NASA API: %s", e)
+    except (requests.RequestException, ValueError, LookupError, TypeError) as e:
+        logging.error("Error while calling NASA API: %r", e)
         return render_template(
             "index.html",
             date="N/A",

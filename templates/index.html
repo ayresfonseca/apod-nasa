@@ -54,6 +54,9 @@
         {% else %}
             <div style="color: #c00; margin: 1em 0;">No image available.</div>
         {% endif %}
+        {% if video_url %}
+            <div class="meta"><a href="{{ video_url }}">View the original on NASA Science</a></div>
+        {% endif %}
         <h2>{{ image_title }}</h2>
         <div class="credit">
             <strong>Image Credit &amp; Copyright:</strong>
